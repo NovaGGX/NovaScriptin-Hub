@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Script Loader</title>
+  <style>
+    :root {
+      --bg: #e0e5ec;
+      --text: #1d4ed8;
+      --shadow-light: #ffffff;
+      --shadow-dark: #a3b1c6;
+      --card-radius: 20px;
+      --btn-radius: 14px;
+      --star-color: #2563eb;
+      --shooting-color: #1d4ed8;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1e1e26;
+      --text: #c084fc;
+      --shadow-light: #282833;
+      --shadow-dark: #141419;
+      --star-color: #d8b4fe;
+      --shooting-color: #e9d5ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    #starfield {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header, main {
+      position: relative;
+      z-index: 1;
+    }
+
+    @keyframes floatIn {
+      0% {
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow: 6px 6px 12px var(--shadow-dark),
+                   -6px -6px 12px var(--shadow-light);
+      }
+      50% {
+        box-shadow: 8px 8px 16px var(--shadow-dark),
+                   -8px -8px 16px var(--shadow-light),
+                   0 0 12px rgba(192, 132, 252, 0.18);
+      }
+    }
+
+    header {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2.5rem;
+      animation: floatIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .neu-icon-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: pulseGlow 4s infinite ease-in-out;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+
+    .neu-icon-btn:hover {
+      transform: rotate(15deg) scale(1.06);
+    }
+
+    .neu-icon-btn:active {
+      transform: scale(0.95);
+      box-shadow: inset 4px 4px 8px var(--shadow-dark),
+                  inset -4px -4px 8px var(--shadow-light);
+    }
+
+    .neu-icon-btn svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    main {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      animation: floatIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards;
+    }
+
+    .neu-btn {
+      padding: 1rem 1.5rem;
+      border-radius: var(--btn-radius);
+      border: none;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 6px 6px 12px var(--shadow-dark),
+                 -6px -6px 12px var(--shadow-light);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, color 0.25s ease;
+    }
+
+    .neu-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .neu-btn:active,
+    .neu-btn.active {
+      transform: translateY(1px);
+      box-shadow: inset 5px 5px 10px var(--shadow-dark),
+                  inset -5px -5px 10px var(--shadow-light);
+    }
+
+    .drag-link {
+      text-decoration: none;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .drag-link:active {
+      cursor: grabbing;
+    }
+
+    .drag-note {
+      opacity: 0.85;
+    }
+
+    .neu-card {
+      background: var(--bg);
+      border-radius: var(--card-radius);
+      padding: 2rem;
+      box-shadow: 10px 10px 20px var(--shadow-dark),
+                 -10px -10px 20px var(--shadow-light);
+      display: none;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .neu-card.visible {
+      display: flex;
+      animation: floatIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .neu-card h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      padding-left: 1.25rem;
+      line-height: 1.6;
+      font-weight: 500;
+    }
+
+    .neu-inset {
+      border-radius: 16px;
+      padding: 1.25rem;
+      background: var(--bg);
+      box-shadow: inset 5px 5px 10px var(--shadow-dark),
+                  inset -5px -5px 10px var(--shadow-light);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .neu-inset:hover {
+      transform: translateY(-1px);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .media-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .media-block img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      border-radius: 12px;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .media-block img:hover {
+      transform: scale(1.01);
+    }
+
+    .caption {
+      font-size: 0.95rem;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .error-notice {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      border-left: 4px solid var(--text);
+      padding-left: 1rem;
+    }
+
+    /* #error mode: hide tabs + normal cards, show only the error card */
+    body.error-mode .mode-switcher,
+    body.error-mode #cardBookmarklet,
+    body.error-mode #cardConsole {
+      display: none !important;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 0.9rem 1.4rem;
+      border-radius: var(--btn-radius);
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 700;
+      box-shadow: 6px 6px 14px var(--shadow-dark),
+                 -6px -6px 14px var(--shadow-light);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px) scale(0.95);
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 100;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    @media (max-width: 560px) {
+      .mode-switcher {
+        grid-template-columns: 1fr;
+      }
+      .neu-card {
+        padding: 1.35rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="starfield"></canvas>
+
+  <header>
+    <h1>Script Loader</h1>
+    <button class="neu-icon-btn" id="themeToggle" aria-label="Toggle Dark/Light Mode" title="Toggle Theme">
+      <svg id="iconMoon" viewBox="0 0 24 24" style="display: none;">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+      <svg id="iconSun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="5"></circle>
+        <line x1="12" y1="1" x2="12" y2="3"></line>
+        <line x1="12" y1="21" x2="12" y2="23"></line>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+        <line x1="1" y1="12" x2="3" y2="12"></line>
+        <line x1="21" y1="12" x2="23" y2="12"></line>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+      </svg>
+    </button>
+  </header>
+
+  <main>
+    <div class="mode-switcher">
+      <button class="neu-btn active" id="btnBookmarklet" onclick="switchTab('bookmarklet')">
+        Bookmarklet Instructions
+      </button>
+      <button class="neu-btn" id="btnConsole" onclick="switchTab('console')">
+        Console Instructions
+      </button>
+    </div>
+
+    <section class="neu-card visible" id="cardBookmarklet">
+      <h2>How to Use the Bookmarklet</h2>
+      <ol class="steps">
+        <li>Click the <strong>Copy Bookmarklet</strong> button below to copy <code>commands/bookmarklet.txt</code> to your clipboard.</li>
+        <li>Show your browser bookmarks bar with <strong>Ctrl + Shift + B</strong> or <strong>Cmd + Shift + B</strong>.</li>
+        <li>Right-click the bookmarks bar and select <strong>Add Page</strong> or <strong>Add Bookmark</strong>.</li>
+        <li>Paste the copied code into the <strong>URL</strong> field and click <strong>Save</strong>.</li>
+        <li>Open the target page and click your new bookmarklet to run it.</li>
+      </ol>
+
+      <div class="action-row">
+        <button class="neu-btn" onclick="copyFile('commands/bookmarklet.txt', 'Bookmarklet command')">
+          Copy Bookmarklet
+        </button>
+        <a class="neu-btn drag-link" draggable="true" title="Drag me to your bookmarks bar" onclick="showToast('Drag me up to your bookmarks bar!');return false;" href="javascript:(function(){function fail(){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(10,10,15,.85);z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif';var b=document.createElement('div');b.style.cssText='background:#16161d;color:#b388ff;padding:32px 40px;border-radius:24px;box-shadow:12px 12px 24px #0a0a0f,-12px -12px 24px #22222d;text-align:center;font-size:18px;max-width:80%;text-shadow:0 0 8px rgba(179,136,255,.5)';b.appendChild(document.createTextNode('Failed, visit '));var a=document.createElement('a');a.href='http://starlightgg.github.io/NovaScriptin-Hub#error';a.target='_blank';a.textContent='NovaScriptin Hub';a.style.cssText='color:#d1b3ff;text-decoration:underline';b.appendChild(a);o.appendChild(b);o.onclick=function(e){if(e.target===o)o.remove()};document.body.appendChild(o)}fetch('https://starlightgg.github.io/NovaScriptin-Hub/scripts/main.js',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(c){(0,eval)(c);console.log('Ok')}).catch(fail)})();">
+          ⠿ Nova Script
+        </a>
+      </div>
+      <p class="caption drag-note">💡 You can also <strong>drag the “Nova Script” button</strong> straight up to your bookmarks bar instead of copying.</p>
+
+      <div class="neu-inset error-notice">
+        <p class="caption">
+          <strong>Getting an error or blocked request?</strong> If the loader fails as shown below, you need to click this separate button that says <strong>Copy Raw</strong> — it copies <code>scripts/main.js</code> directly to your clipboard so you can paste the full script instead.
+        </p>
+        <div class="media-block">
+          <img src="media/error.png" alt="Error screenshot when remote fetch fails" />
+        </div>
+        <div class="action-row">
+          <button class="neu-btn" onclick="copyFile('scripts/main.js', 'Raw main.js')">
+            Copy Raw
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="neu-card" id="cardConsole">
+      <h2>How to Use the Developer Console</h2>
+      <ol class="steps">
+        <li>Click the <strong>Copy Console Command</strong> button below to copy <code>commands/console.txt</code> to your clipboard.</li>
+        <li>Open Developer Tools on the target page with <strong>F12</strong> or <strong>Ctrl + Shift + I</strong> and open the <strong>Console</strong> tab.</li>
+        <li>If your browser blocks pasting, type <code>allow pasting</code> and press <strong>Enter</strong> first.</li>
+        <li>Paste the copied command into the console and press <strong>Enter</strong>.</li>
+      </ol>
+
+      <div class="action-row">
+        <button class="neu-btn" onclick="copyFile('commands/console.txt', 'Console command')">
+          Copy Console Command
+        </button>
+      </div>
+
+      <div class="neu-inset media-block">
+        <p class="caption"><strong>Allowing pasting in the browser console:</strong></p>
+        <img src="media/pasting.png" alt="Screenshot showing how to allow pasting in browser console" />
+      </div>
+
+      <div class="neu-inset error-notice">
+        <p class="caption">
+          <strong>Getting an error or blocked request?</strong> If the console command gives an error like the one below, you need to click this separate button that says <strong>Copy Raw</strong> — it copies <code>scripts/main.js</code> directly to your clipboard so you can paste the full script into the console.
+        </p>
+        <div class="media-block">
+          <img src="media/error.png" alt="Error screenshot when remote fetch fails" />
+        </div>
+        <div class="action-row">
+          <button class="neu-btn" onclick="copyFile('scripts/main.js', 'Raw main.js')">
+            Copy Raw
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Only shown when the URL contains #error -->
+    <section class="neu-card" id="cardError">
+      <h2>Got an Error?</h2>
+      <div class="neu-inset error-notice">
+        <p class="caption">
+          If you saw an error like the one below in the console, click <strong>Copy Raw</strong>. It copies <code>scripts/main.js</code> directly to your clipboard so you can paste the full script into the console and press <strong>Enter</strong>.
+        </p>
+        <div class="media-block">
+          <img src="media/error.png" alt="Error screenshot when remote fetch fails" />
+        </div>
+        <div class="action-row">
+          <button class="neu-btn" onclick="copyFile('scripts/main.js', 'Raw main.js')">
+            Copy Raw
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast">Copied!</div>
+
+  <script>
+    const themeToggle = document.getElementById('themeToggle');
+    const iconMoon = document.getElementById('iconMoon');
+    const iconSun = document.getElementById('iconSun');
+    const root = document.documentElement;
+
+    function setTheme(theme) {
+      root.setAttribute('data-theme', theme);
+      if (theme === 'dark') {
+        iconMoon.style.display = 'none';
+        iconSun.style.display = 'block';
+      } else {
+        iconMoon.style.display = 'block';
+        iconSun.style.display = 'none';
+      }
+    }
+
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+      setTheme(savedTheme);
+    } else {
+      const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      setTheme(prefersLight ? 'light' : 'dark');
+    }
+
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+        if (!localStorage.getItem('theme')) {
+          setTheme(e.matches ? 'light' : 'dark');
+        }
+      });
+    }
+
+    themeToggle.addEventListener('click', () => {
+      const current = root.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('theme', next);
+      setTheme(next);
+      spawnShootingStar();
+    });
+
+    function switchTab(tab) {
+      const isBookmarklet = tab === 'bookmarklet';
+      document.getElementById('btnBookmarklet').classList.toggle('active', isBookmarklet);
+      document.getElementById('btnConsole').classList.toggle('active', !isBookmarklet);
+
+      const cardBookmarklet = document.getElementById('cardBookmarklet');
+      const cardConsole = document.getElementById('cardConsole');
+
+      cardBookmarklet.classList.remove('visible');
+      cardConsole.classList.remove('visible');
+
+      void cardBookmarklet.offsetWidth;
+
+      if (isBookmarklet) {
+        cardBookmarklet.classList.add('visible');
+      } else {
+        cardConsole.classList.add('visible');
+      }
+    }
+
+    // Show the error-only view when the URL hash is #error
+    function applyHash() {
+      const isError = location.hash.toLowerCase() === '#error';
+      document.body.classList.toggle('error-mode', isError);
+      document.getElementById('cardError').classList.toggle('visible', isError);
+    }
+    window.addEventListener('hashchange', applyHash);
+    applyHash();
+
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    function fallbackCopyText(text) {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.top = '0';
+      textArea.style.left = '0';
+      textArea.style.width = '2em';
+      textArea.style.height = '2em';
+      textArea.style.padding = '0';
+      textArea.style.border = 'none';
+      textArea.style.outline = 'none';
+      textArea.style.boxShadow = 'none';
+      textArea.style.background = 'transparent';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      let successful = false;
+      try {
+        successful = document.execCommand('copy');
+      } catch (err) {
+        successful = false;
+      }
+
+      document.body.removeChild(textArea);
+      return successful;
+    }
+
+    async function copyFile(filePath, label) {
+      try {
+        const response = await fetch(filePath, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error('HTTP ' + response.status);
+        }
+        const text = await response.text();
+
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast('Copied ' + label + ' to clipboard!');
+            spawnShootingStar();
+            return;
+          } catch (clipboardErr) {}
+        }
+
+        const fallbackOk = fallbackCopyText(text);
+        if (fallbackOk) {
+          showToast('Copied ' + label + ' to clipboard!');
+          spawnShootingStar();
+        } else {
+          showToast('Copy blocked. Could not copy ' + filePath + '.');
+        }
+      } catch (err) {
+        showToast('Failed to load ' + filePath + '. Run on a web server.');
+        console.error(err);
+      }
+    }
+
+    // Starfield & Shooting Star Canvas Animation
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+    let shootingStars = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      initStars();
+    }
+
+    function initStars() {
+      const count = Math.floor((canvas.width * canvas.height) / 9000);
+      stars = [];
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          radius: Math.random() * 1.6 + 0.4,
+          alpha: Math.random(),
+          deltaAlpha: (Math.random() * 0.015 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
+          vx: (Math.random() - 0.5) * 0.12,
+          vy: (Math.random() - 0.5) * 0.12
+        });
+      }
+    }
+
+    function spawnShootingStar() {
+      const startX = Math.random() * (canvas.width * 0.75);
+      const startY = Math.random() * (canvas.height * 0.35);
+      const angle = (Math.PI / 5) + (Math.random() * 0.25);
+      const speed = 14 + Math.random() * 6;
+      shootingStars.push({
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        length: 140 + Math.random() * 60,
+        alpha: 1,
+        decay: 0.018
+      });
+    }
+
+    function getThemeStarColors() {
+      const isDark = root.getAttribute('data-theme') === 'dark';
+      return {
+        star: isDark ? '216, 180, 254' : '37, 99, 235',
+        shoot: isDark ? '233, 213, 255' : '29, 78, 216'
+      };
+    }
+
+    function animateStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const colors = getThemeStarColors();
+
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.alpha += s.deltaAlpha;
+
+        if (s.alpha <= 0.15 || s.alpha >= 0.95) {
+          s.deltaAlpha *= -1;
+        }
+        if (s.x < 0) s.x = canvas.width;
+        if (s.x > canvas.width) s.x = 0;
+        if (s.y < 0) s.y = canvas.height;
+        if (s.y > canvas.height) s.y = 0;
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${colors.star}, ${s.alpha})`;
+        ctx.fill();
+      }
+
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const ss = shootingStars[i];
+        const tailX = ss.x - (ss.vx / Math.hypot(ss.vx, ss.vy)) * ss.length;
+        const tailY = ss.y - (ss.vy / Math.hypot(ss.vx, ss.vy)) * ss.length;
+
+        const grad = ctx.createLinearGradient(ss.x, ss.y, tailX, tailY);
+        grad.addColorStop(0, `rgba(${colors.shoot}, ${ss.alpha})`);
+        grad.addColorStop(1, `rgba(${colors.shoot}, 0)`);
+
+        ctx.beginPath();
+        ctx.moveTo(ss.x, ss.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(ss.x, ss.y, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${colors.shoot}, ${ss.alpha})`;
+        ctx.fill();
+
+        ss.x += ss.vx;
+        ss.y += ss.vy;
+        ss.alpha -= ss.decay;
+
+        if (ss.alpha <= 0 || ss.x > canvas.width + 200 || ss.y > canvas.height + 200) {
+          shootingStars.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(animateStars);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    animateStars();
+
+    // Trigger shooting star right when page finishes loading
+    window.addEventListener('load', () => {
+      setTimeout(spawnShootingStar, 250);
+    });
+  </script>
+</body>
+</html>
