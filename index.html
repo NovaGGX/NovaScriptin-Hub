@@ -3,324 +3,192 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Script Loader</title>
+  <title>NovaScriptin Hub</title>
   <style>
-    :root {
-      --bg: #e0e5ec;
-      --text: #1d4ed8;
-      --shadow-light: #ffffff;
-      --shadow-dark: #a3b1c6;
-      --card-radius: 20px;
-      --btn-radius: 14px;
-      --star-color: #2563eb;
-      --shooting-color: #1d4ed8;
-    }
+:root{--bg:#f7f8fb;--card:#fff;--text:#161a26;--muted:#586074;--line:#e2e5ee;--accent:#5b3fd6;--on:#fff}
+[data-theme="dark"]{--bg:#12121a;--card:#1a1a25;--text:#eeedf6;--muted:#a4a3b8;--line:#2c2c3c;--accent:#b794ff;--on:#17102b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.6 'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+header,main,footer{width:100%;max-width:860px;margin:0 auto;padding-left:1.25rem;padding-right:1.25rem}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:1rem;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:1.05rem}
+.hero{padding:3.5rem 0 .5rem}
+h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1;letter-spacing:-.03em;margin-bottom:.75rem}
+.hero p{color:var(--muted);font-size:1.15rem;max-width:34rem}
+main{display:flex;flex-direction:column;gap:1.5rem;padding-bottom:4rem;flex:1}
+#panelScript,#panelApp{display:flex;flex-direction:column;gap:1.5rem}
+#panelScript[hidden],#panelApp[hidden]{display:none}
+.mode-switcher{display:flex;gap:.25rem;align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.25rem;flex-wrap:wrap}
+.mode-switcher .neu-btn{border-color:transparent;background:none;color:var(--muted)}
+.mode-switcher .neu-btn.active{background:var(--accent);color:var(--on)}
+.mode-switcher.sections{align-self:stretch;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:1.5rem}
+.sections .neu-btn,.sections .neu-btn.active{background:none;border-radius:0;padding:.75rem .1rem;border-bottom:2px solid transparent}
+.sections .neu-btn.active{color:var(--text);border-bottom-color:var(--accent)}
+.neu-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.6rem 1.1rem;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:600 .95rem inherit;font-family:inherit;text-decoration:none;cursor:pointer}
+.neu-btn:hover{border-color:var(--accent)}
+.action-row .neu-btn:first-child{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.action-row .neu-btn:first-child:hover{filter:brightness(1.08)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.drag-link{cursor:grab;user-select:none}
+.neu-card{display:none;flex-direction:column;gap:1.25rem;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2rem}
+.neu-card.visible{display:flex}
+h2{font-size:1.3rem;line-height:1.3}
+.steps{padding-left:1.25rem;display:flex;flex-direction:column;gap:.5rem}
+code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:.05rem .35rem;font-size:.9em;overflow-wrap:anywhere}
+.action-row{display:flex;flex-wrap:wrap;gap:.75rem}
+.caption{color:var(--muted);font-size:.95rem}
+.neu-inset{border-top:1px solid var(--line);padding-top:1.25rem}
+.media-block,.error-notice{display:flex;flex-direction:column;gap:.85rem}
+.media-block img{width:100%;max-height:360px;object-fit:contain;border-radius:8px;display:block}
+.neu-icon-btn{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer}
+.neu-icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.error-mode .mode-switcher,body.error-mode #cardBookmarklet,body.error-mode #cardConsole,body.error-mode #panelApp{display:none!important}
+footer{border-top:1px solid var(--line);padding-top:1.25rem;padding-bottom:1.25rem;color:var(--muted);font-size:.9rem}
+footer a{color:inherit}
+#toast{position:fixed;bottom:24px;right:24px;left:auto;max-width:calc(100% - 48px);padding:.75rem 1.1rem;border-radius:8px;background:var(--text);color:var(--bg);font-weight:600;opacity:0;pointer-events:none;transform:translateY(8px);transition:.2s}
+#toast.show{opacity:1;transform:none}
+@media(max-width:560px){.neu-card{padding:1.25rem}.hero{padding-top:2rem}}
+:root{--star-color:#2563eb}
+#starfield{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+header,main,footer{position:relative;z-index:1}
+body{overflow-x:hidden;transition:background-color .3s,color .3s}
+.neu-card,.neu-btn,.neu-icon-btn,.mode-switcher,.brand,header,footer{transition:background-color .3s,color .3s,border-color .3s,box-shadow .25s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+@keyframes floatIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 transparent}50%{box-shadow:0 0 14px color-mix(in srgb,var(--accent) 45%,transparent)}}
+header{animation:floatIn .6s cubic-bezier(.22,1,.36,1) backwards}
+.hero{animation:floatIn .7s cubic-bezier(.22,1,.36,1) .1s backwards}
+.sections{animation:floatIn .7s cubic-bezier(.22,1,.36,1) .2s backwards}
+.neu-card.visible{animation:floatIn .45s cubic-bezier(.22,1,.36,1)}
+.neu-card{box-shadow:0 12px 32px rgba(0,0,0,.12)}
+.neu-btn:hover{transform:translateY(-2px)}
+.neu-btn:active{transform:translateY(1px) scale(.98)}
+.neu-icon-btn{animation:pulseGlow 4s infinite ease-in-out}
+.neu-icon-btn:hover{transform:rotate(15deg) scale(1.06)}
+.neu-icon-btn:active{transform:scale(.95)}
+.media-block img{transition:transform .3s}
+.media-block img:hover{transform:scale(1.01)}
+#toast{z-index:100;transform:translateY(14px) scale(.95);transition:opacity .25s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+#toast.show{transform:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+main{padding-bottom:4rem}
+.block{display:flex;flex-direction:column;gap:1rem;margin-top:2rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.25rem;transition:transform .25s cubic-bezier(.34,1.56,.64,1),border-color .25s}
+.tile:hover{transform:translateY(-3px);border-color:var(--accent)}
+.tile p{color:var(--muted);font-size:.95rem}
+.stars{color:var(--accent);letter-spacing:2px}
+body.error-mode .block{display:none}
+body.error-mode .demo{display:none}
+.tile{overflow-wrap:anywhere}
+.reviews-box:hover{transform:none}
+.logo{width:1.1em;height:1.1em;fill:currentColor;vertical-align:-.18em;flex:none}
+.brand .logo{color:var(--accent)}
 
-    [data-theme="dark"] {
-      --bg: #1e1e26;
-      --text: #c084fc;
-      --shadow-light: #282833;
-      --shadow-dark: #141419;
-      --star-color: #d8b4fe;
-      --shooting-color: #e9d5ff;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
-    }
-
-    body {
-      background-color: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 2rem 1rem 4rem;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    #starfield {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    header, main {
-      position: relative;
-      z-index: 1;
-    }
-
-    @keyframes floatIn {
-      0% {
-        opacity: 0;
-        transform: translateY(18px) scale(0.98);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    @keyframes pulseGlow {
-      0%, 100% {
-        box-shadow: 6px 6px 12px var(--shadow-dark),
-                   -6px -6px 12px var(--shadow-light);
-      }
-      50% {
-        box-shadow: 8px 8px 16px var(--shadow-dark),
-                   -8px -8px 16px var(--shadow-light),
-                   0 0 12px rgba(192, 132, 252, 0.18);
-      }
-    }
-
-    header {
-      width: 100%;
-      max-width: 780px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 2.5rem;
-      animation: floatIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    h1 {
-      font-size: 1.75rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .neu-icon-btn {
-      width: 50px;
-      height: 50px;
-      border-radius: 50%;
-      border: none;
-      background: var(--bg);
-      color: var(--text);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      animation: pulseGlow 4s infinite ease-in-out;
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
-    }
-
-    .neu-icon-btn:hover {
-      transform: rotate(15deg) scale(1.06);
-    }
-
-    .neu-icon-btn:active {
-      transform: scale(0.95);
-      box-shadow: inset 4px 4px 8px var(--shadow-dark),
-                  inset -4px -4px 8px var(--shadow-light);
-    }
-
-    .neu-icon-btn svg {
-      width: 24px;
-      height: 24px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    main {
-      width: 100%;
-      max-width: 780px;
-      display: flex;
-      flex-direction: column;
-      gap: 2rem;
-    }
-
-    .mode-switcher {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.25rem;
-      animation: floatIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards;
-    }
-
-    .neu-btn {
-      padding: 1rem 1.5rem;
-      border-radius: var(--btn-radius);
-      border: none;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 1.05rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 6px 6px 12px var(--shadow-dark),
-                 -6px -6px 12px var(--shadow-light);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, color 0.25s ease;
-    }
-
-    .neu-btn:hover {
-      transform: translateY(-2px);
-    }
-
-    .neu-btn:active,
-    .neu-btn.active {
-      transform: translateY(1px);
-      box-shadow: inset 5px 5px 10px var(--shadow-dark),
-                  inset -5px -5px 10px var(--shadow-light);
-    }
-
-    .drag-link {
-      text-decoration: none;
-      cursor: grab;
-      user-select: none;
-    }
-
-    .drag-link:active {
-      cursor: grabbing;
-    }
-
-    .drag-note {
-      opacity: 0.85;
-    }
-
-    .neu-card {
-      background: var(--bg);
-      border-radius: var(--card-radius);
-      padding: 2rem;
-      box-shadow: 10px 10px 20px var(--shadow-dark),
-                 -10px -10px 20px var(--shadow-light);
-      display: none;
-      flex-direction: column;
-      gap: 1.5rem;
-    }
-
-    .neu-card.visible {
-      display: flex;
-      animation: floatIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .neu-card h2 {
-      font-size: 1.4rem;
-      font-weight: 700;
-    }
-
-    .steps {
-      display: flex;
-      flex-direction: column;
-      gap: 0.85rem;
-      padding-left: 1.25rem;
-      line-height: 1.6;
-      font-weight: 500;
-    }
-
-    .neu-inset {
-      border-radius: 16px;
-      padding: 1.25rem;
-      background: var(--bg);
-      box-shadow: inset 5px 5px 10px var(--shadow-dark),
-                  inset -5px -5px 10px var(--shadow-light);
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .neu-inset:hover {
-      transform: translateY(-1px);
-    }
-
-    .action-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      align-items: center;
-    }
-
-    .media-block {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-
-    .media-block img {
-      width: 100%;
-      max-height: 360px;
-      object-fit: contain;
-      border-radius: 12px;
-      display: block;
-      transition: transform 0.3s ease;
-    }
-
-    .media-block img:hover {
-      transform: scale(1.01);
-    }
-
-    .caption {
-      font-size: 0.95rem;
-      font-weight: 600;
-      line-height: 1.5;
-    }
-
-    .error-notice {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      border-left: 4px solid var(--text);
-      padding-left: 1rem;
-    }
-
-    /* #error mode: hide tabs + normal cards, show only the error card */
-    body.error-mode .mode-switcher,
-    body.error-mode #cardBookmarklet,
-    body.error-mode #cardConsole {
-      display: none !important;
-    }
-
-    #toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      padding: 0.9rem 1.4rem;
-      border-radius: var(--btn-radius);
-      background: var(--bg);
-      color: var(--text);
-      font-weight: 700;
-      box-shadow: 6px 6px 14px var(--shadow-dark),
-                 -6px -6px 14px var(--shadow-light);
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(14px) scale(0.95);
-      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-      z-index: 100;
-    }
-
-    #toast.show {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-
-    @media (max-width: 560px) {
-      .mode-switcher {
-        grid-template-columns: 1fr;
-      }
-      .neu-card {
-        padding: 1.35rem;
-      }
-    }
-  </style>
+/* extra flair */
+[data-theme="dark"]{--bg:#0b0a14;--card:rgba(28,26,44,.72);--accent2:#4cd9ff}
+[data-theme="light"]{--accent2:#0a84c6}
+code{background:rgba(127,127,160,.14)}
+#toast{background:var(--text);color:var(--bg)}
+body::before,body::after{content:"";position:fixed;width:60vmax;height:60vmax;border-radius:50%;pointer-events:none;opacity:.2;background:radial-gradient(circle,var(--accent),transparent 65%);top:-25vmax;left:-20vmax;animation:drift 18s ease-in-out infinite alternate}
+body::after{background:radial-gradient(circle,var(--accent2),transparent 65%);top:auto;left:auto;bottom:-25vmax;right:-20vmax;animation-delay:-9s}
+@keyframes drift{to{transform:translate(12vmax,8vmax) scale(1.15)}}
+.hero{text-align:center;padding-top:4.5rem}
+.hero p{margin:0 auto}
+h1{font-size:clamp(2.4rem,8vw,4.4rem);background:linear-gradient(90deg,var(--text),var(--accent),var(--accent2),var(--text));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1{animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:-300% 0}}
+.mode-switcher.sections{justify-content:center}
+.neu-card{backdrop-filter:blur(12px);box-shadow:0 0 0 1px rgba(183,148,255,.08),0 20px 50px rgba(0,0,0,.22)}
+.action-row .neu-btn:first-child{background:linear-gradient(110deg,var(--accent) 35%,var(--accent2) 50%,var(--accent) 65%);background-size:250% 100%;animation:shine 4s linear infinite;box-shadow:0 0 22px color-mix(in srgb,var(--accent) 45%,transparent)}
+.brand .logo{animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.grid .tile{position:relative;overflow:hidden;backdrop-filter:blur(8px)}
+.grid .tile::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--accent) 28%,transparent),transparent 70%)}
+.grid .tile:hover{transform:translateY(-6px);box-shadow:0 14px 34px color-mix(in srgb,var(--accent) 28%,transparent)}
+.grid .tile:hover::after{opacity:1}
+.tile-icon{width:40px;height:40px;padding:8px;margin-bottom:.75rem;border-radius:10px;border:1px solid var(--line);color:var(--accent);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.reveal{opacity:0;translate:0 24px}
+.reveal.in{opacity:1;translate:0 0;transition:opacity .6s,translate .6s,transform .25s,border-color .25s,box-shadow .25s}
+/* hero demo: mock-up of every feature */
+.hero{padding-top:3.5rem}
+.demo{border-radius:16px;padding:2px;background:linear-gradient(110deg,var(--accent),var(--accent2),var(--accent),var(--accent2));background-size:300% 100%;animation:shine 5s linear infinite;box-shadow:0 0 50px color-mix(in srgb,#9f7aea 40%,transparent)}
+.demo-bar{display:flex;align-items:center;gap:6px;padding:.55rem .9rem;background:#171526;color:#a4a3b8;border-radius:14px 14px 0 0;font-size:.8rem}
+.demo-bar i{width:10px;height:10px;border-radius:50%;background:#4a4766}
+.demo-bar span{margin-left:auto;text-align:right}
+.demo-fit{position:relative;overflow:hidden;height:430px;background:#eef0f5}
+.demo-nav{display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;background:#171526;color:#eeedf6;border-radius:0 0 14px 14px}
+.demo-nav button{flex:none;min-width:40px;height:40px;padding:0 .6rem;border:1px solid #38354f;border-radius:10px;background:#221f35;color:#eeedf6;font:700 1.1rem monospace;cursor:pointer}
+.demo-nav button:hover{border-color:#9f7aea}
+#demoPause{font:600 .75rem system-ui,sans-serif;min-width:62px}
+.demo-info{flex:1;min-width:0;text-align:center;line-height:1.3}
+.demo-info b{display:block}.demo-info small{color:#a4a3b8;display:block;min-height:2.6em}
+.stage{position:absolute;left:0;top:0;width:800px;height:430px;transform-origin:0 0;overflow:hidden;font:12px/1.4 system-ui,sans-serif;color:#2a2f39;text-align:left;user-select:none;--nv:#9f7aea}
+.stage *{box-sizing:border-box}
+.stage [hidden]{display:none!important}
+.cam{position:absolute;inset:0;transform-origin:400px 270px;transition:transform .8s cubic-bezier(.4,0,.2,1)}
+.cam.zoom{transform:translateY(-50px) scale(2.2)}
+.page{position:absolute;inset:0;background:#eef0f5;transition:filter .5s,background .5s}
+.page.dark{background:#121418;color:#e2e8f0}
+.page.dark .bar{background:#2a2f39}.page.dark .box{background:#1e2229;border-color:#333}
+.page.inv{filter:invert(1) hue-rotate(180deg)}
+.a,.nbox{position:absolute}
+.bar{position:absolute;height:12px;border-radius:6px;background:#cdd2dd;transition:background .5s}
+.box{position:absolute;background:#fff;border:1px solid #d5d9e3;border-radius:12px;padding:12px 14px;transition:background .5s,opacity .3s,scale .3s}
+.btn{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;background:#2563eb;color:#fff;font-weight:700;box-shadow:0 8px 20px rgba(37,99,235,.3)}
+.btn b{font-size:26px;font-variant-numeric:tabular-nums}
+.hit{animation:hit .14s ease-out}
+@keyframes hit{0%{scale:.92;box-shadow:0 0 0 0 rgba(159,122,234,.9)}100%{scale:1;box-shadow:0 0 0 18px rgba(159,122,234,0)}}
+.nbox{background:#1e2229;color:var(--nv);border-radius:18px;padding:14px;box-shadow:6px 6px 18px rgba(0,0,0,.4);transition:opacity .3s,scale .3s,background .4s,box-shadow .25s}
+.nbox.light{background:#e0e5ec}
+.nbox.lift{scale:1.04;box-shadow:16px 22px 34px rgba(0,0,0,.4)}
+.off{opacity:0;scale:.9;pointer-events:none}
+.nh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid rgba(150,150,150,.25);font-weight:800;font-size:14px}
+.nh em{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18)}
+.sub{color:#8d99ae;font-size:11px}
+.hub{left:24px;top:24px;width:450px;height:382px;display:flex;flex-direction:column;overflow:hidden;transform-origin:100% 0;z-index:2}
+.hub.off{scale:.2}
+.hmin{cursor:pointer;font-weight:700}
+.hmain{flex:1;min-height:0;display:flex;gap:12px}
+.htabs{width:92px;display:flex;flex-direction:column;gap:8px}
+.htabs span{padding:9px 10px;border-radius:12px;color:#8d99ae;font-weight:600;box-shadow:3px 3px 7px rgba(0,0,0,.45),-2px -2px 6px rgba(150,160,190,.16)}
+.htabs span:last-child{margin-top:auto}
+.htabs span.on{color:var(--nv);box-shadow:inset 3px 3px 6px rgba(0,0,0,.5),inset -2px -2px 5px rgba(150,160,190,.18)}
+.hlist{flex:1;min-width:0;overflow:hidden;padding:2px 4px}
+.hc{margin-bottom:10px;padding:10px 12px;border-radius:14px;box-shadow:4px 4px 9px rgba(0,0,0,.42),-3px -3px 7px rgba(150,160,190,.13)}
+.hc .top{display:flex;align-items:center;gap:8px}.hc .top div{flex:1;min-width:0}
+.hc b{display:block;font-size:13px}
+.sw{position:relative;width:46px;height:26px;border-radius:26px;flex:none;box-shadow:inset 3px 3px 6px rgba(0,0,0,.55),inset -2px -2px 5px rgba(150,160,190,.2)}
+.sw::after{content:"";position:absolute;width:18px;height:18px;left:4px;top:4px;border-radius:50%;background:#a0aec0;transition:translate .35s cubic-bezier(.68,-.55,.265,1.55),background .3s}
+.sw.on::after{translate:20px 0;background:var(--nv)}
+.fld{padding:7px 10px;border-radius:10px;box-shadow:inset 3px 3px 6px rgba(0,0,0,.5),inset -2px -2px 5px rgba(150,160,190,.18);margin-top:5px;min-height:31px}
+.kb{padding:7px 10px;border-radius:10px;text-align:center;font-weight:700;margin-top:6px;box-shadow:3px 3px 7px rgba(0,0,0,.5),-2px -2px 5px rgba(150,160,190,.18)}
+.kb.on{background:var(--nv);color:#1e2229}
+.rng{position:relative;height:6px;border-radius:6px;background:rgba(127,127,127,.35);margin:12px 6px 6px}
+.rng i{position:absolute;left:20%;top:-5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--nv)}
+.toast{left:50%;bottom:14px;translate:-50% 0;padding:9px 16px;font-weight:700;white-space:nowrap;z-index:4}
+.key{left:380px;top:352px;min-width:36px;padding:7px 12px;text-align:center;border-radius:8px;background:#fff;color:#17102b;font:700 15px monospace;box-shadow:0 4px 0 #9aa0b4,0 6px 14px rgba(0,0,0,.25);z-index:4;transition:opacity .2s}
+.ptr{position:absolute;left:-4px;top:-3px;transform-origin:4px 3px;width:26px;height:26px;fill:#fff;stroke:#17102b;stroke-width:1.5;z-index:6;transition:scale .12s}
+.ptr.tap{scale:.72}
+.ring{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #17102b;z-index:6}
+.ring::after{content:"";position:absolute;left:10px;top:10px;width:5px;height:5px;border-radius:50%;background:#17102b}
+.fab{width:50px;height:50px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800}
+.fab.ghost{background:transparent;box-shadow:none;border:1px dashed #586074;color:#586074;opacity:.55}
+.stage .nbox.off{opacity:0}
+.sel{background:#b4d0ff;color:#0b1730}
+.rmbox{position:absolute;border:2px solid #e53e3e;background:rgba(229,62,62,.18);pointer-events:none;z-index:3}
+.hl a{outline:2px dashed #f6ad55;outline-offset:3px}
+.stage a{color:#2563eb;text-decoration:underline}
+.mcur{position:absolute;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #ed8936;background:rgba(237,137,54,.35);z-index:5;pointer-events:none;transition:scale .12s}
+.mcur.tap{scale:1.8}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 
   <canvas id="starfield"></canvas>
 
   <header>
-    <h1>Script Loader</h1>
+    <span class="brand"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg> NovaScriptin Hub</span>
     <button class="neu-icon-btn" id="themeToggle" aria-label="Toggle Dark/Light Mode" title="Toggle Theme">
       <svg id="iconMoon" viewBox="0 0 24 24" style="display: none;">
         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
@@ -340,6 +208,32 @@
   </header>
 
   <main>
+    <div class="hero">
+      <h1>NovaScriptin Hub</h1>
+      <p>An autoclicker, page tools and an AI chat in one overlay. Run it as a script or install the Windows app.</p>
+    </div>
+
+        <div class="demo" role="region" aria-label="Feature preview">
+      <div class="demo-bar"><i></i><i></i><i></i><span>Animated preview: press &lt; &gt; to explore. <b>Not all settings for each feature are shown.</b></span></div>
+      <div class="demo-fit" id="demoFit" aria-hidden="true"><div class="stage" id="stage"></div></div>
+      <div class="demo-nav">
+        <button type="button" id="demoPrev" aria-label="Previous feature">&lt;</button>
+        <button type="button" id="demoPause">Pause</button>
+        <div class="demo-info"><b><span id="demoName"></span> &middot; <span id="demoCount"></span></b><small id="demoNote"></small></div>
+        <button type="button" id="demoNext" aria-label="Next feature">&gt;</button>
+      </div>
+    </div>
+
+    <div class="mode-switcher sections">
+      <button class="neu-btn active" id="btnScript" onclick="switchSection('script')">
+        Script
+      </button>
+      <button class="neu-btn" id="btnApp" onclick="switchSection('app')">
+        App
+      </button>
+    </div>
+
+    <div id="panelScript">
     <div class="mode-switcher">
       <button class="neu-btn active" id="btnBookmarklet" onclick="switchTab('bookmarklet')">
         Bookmarklet Instructions
@@ -364,10 +258,10 @@
           Copy Bookmarklet
         </button>
         <a class="neu-btn drag-link" draggable="true" title="Drag me to your bookmarks bar" onclick="showToast('Drag me up to your bookmarks bar!');return false;" href="javascript:(function(){function fail(){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(10,10,15,.85);z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif';var b=document.createElement('div');b.style.cssText='background:#16161d;color:#b388ff;padding:32px 40px;border-radius:24px;box-shadow:12px 12px 24px #0a0a0f,-12px -12px 24px #22222d;text-align:center;font-size:18px;max-width:80%;text-shadow:0 0 8px rgba(179,136,255,.5)';b.appendChild(document.createTextNode('Failed, visit '));var a=document.createElement('a');a.href='http://starlightgg.github.io/NovaScriptin-Hub#error';a.target='_blank';a.textContent='NovaScriptin Hub';a.style.cssText='color:#d1b3ff;text-decoration:underline';b.appendChild(a);o.appendChild(b);o.onclick=function(e){if(e.target===o)o.remove()};document.body.appendChild(o)}fetch('https://starlightgg.github.io/NovaScriptin-Hub/scripts/main.js',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(c){(0,eval)(c);console.log('Ok')}).catch(fail)})();">
-          ⠿ Nova Script
+          <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>Nova Script
         </a>
       </div>
-      <p class="caption drag-note">💡 You can also <strong>drag the “Nova Script” button</strong> straight up to your bookmarks bar instead of copying.</p>
+      <p class="caption drag-note"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg> You can also <strong>drag the “Nova Script” button</strong> straight up to your bookmarks bar instead of copying.</p>
 
       <div class="neu-inset error-notice">
         <p class="caption">
@@ -419,6 +313,20 @@
       </div>
     </section>
 
+    </div>
+
+    <div id="panelApp" hidden>
+      <section class="neu-card visible">
+        <h2>NovaScriptin for Windows</h2>
+        <p class="caption">Download the installer, then open <code>NovaScriptin-Setup.exe</code> to install.</p>
+        <div class="action-row">
+          <a class="neu-btn drag-link" style="cursor:pointer" href="https://starlightgg.github.io/NovaScriptin-Hub/apps/NovaScriptin-Setup.exe" download onclick="showToast('Downloading NovaScriptin-Setup.exe');spawnShootingStar();">
+            Download for Windows
+          </a>
+        </div>
+      </section>
+    </div>
+
     <!-- Only shown when the URL contains #error -->
     <section class="neu-card" id="cardError">
       <h2>Got an Error?</h2>
@@ -434,6 +342,26 @@
             Copy Raw
           </button>
         </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Good tools</h2>
+      <div class="grid">
+        <article class="tile"><svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10l10 4-4 2-2 4zM10 2v3M2 10h3M4.3 4.3l2.2 2.2M15.7 4.3l-2.2 2.2M4.3 15.7l2.2-2.2"/></svg><h3>Autoclicker</h3><p>Automatic clicking with your own keybinds. Tap or click to stop.</p></article>
+        <article class="tile"><svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3"/></svg><h3>Macros</h3><p>Record actions and play them back when you need them.</p></article>
+        <article class="tile"><svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg><h3>Fake Typer</h3><p>Types text out for you, keystroke by keystroke.</p></article>
+        <article class="tile"><svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H8l-5 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><h3>AI chat</h3><p>A built-in chat assistant that can also read the page for you.</p></article>
+        <article class="tile"><svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l7 17 2-7 7-2z"/></svg><h3>Custom Cursor</h3><p>Swap your mouse pointer for a different look.</p></article>
+        <article class="tile"><svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg><h3>Crosshair</h3><p>An on-screen crosshair you can adjust.</p></article>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Reviews</h2>
+      <div class="tile reviews-box">
+        <div id="JFWebsiteWidget-01a2b66a23b87000833a07b907f2e40370bc"></div>
+        <script src="https://www.jotform.com/website-widgets/embed/01a2b66a23b87000833a07b907f2e40370bc" defer></script>
       </div>
     </section>
   </main>
@@ -480,6 +408,14 @@
       setTheme(next);
       spawnShootingStar();
     });
+
+    function switchSection(section) {
+      const isScript = section === 'script';
+      document.getElementById('btnScript').classList.toggle('active', isScript);
+      document.getElementById('btnApp').classList.toggle('active', !isScript);
+      document.getElementById('panelScript').hidden = !isScript;
+      document.getElementById('panelApp').hidden = isScript;
+    }
 
     function switchTab(tab) {
       const isBookmarklet = tab === 'bookmarklet';
@@ -567,7 +503,7 @@
         const fallbackOk = fallbackCopyText(text);
         if (fallbackOk) {
           showToast('Copied ' + label + ' to clipboard!');
-          spawnShootingStar();
+        spawnShootingStar();
         } else {
           showToast('Copy blocked. Could not copy ' + filePath + '.');
         }
@@ -576,8 +512,7 @@
         console.error(err);
       }
     }
-
-    // Starfield & Shooting Star Canvas Animation
+      // Starfield & Shooting Star Canvas Animation
     const canvas = document.getElementById('starfield');
     const ctx = canvas.getContext('2d');
     let stars = [];
@@ -695,6 +630,490 @@
     window.addEventListener('load', () => {
       setTimeout(spawnShootingStar, 250);
     });
+    // Tile spotlight and scroll-in effect
+    document.querySelectorAll('.grid .tile').forEach((tile) => {
+      tile.addEventListener('pointermove', (e) => {
+        const r = tile.getBoundingClientRect();
+        tile.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        tile.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      });
+    });
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const seen = new IntersectionObserver((entries) => entries.forEach((en) => {
+        if (en.isIntersecting) { en.target.classList.add('in'); seen.unobserve(en.target); }
+      }));
+      document.querySelectorAll('.grid .tile').forEach((t, i) => {
+        t.style.transitionDelay = '0s';
+        t.classList.add('reveal');
+        seen.observe(t);
+      });
+    }
+
+    // Occasional shooting star
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInterval(() => { if (!document.hidden) spawnShootingStar(); }, 3500);
+    }
+    // Hero preview: one slide per feature, built as a mock-up (none of the real script runs here)
+    (function () {
+      const fit = document.getElementById('demoFit');
+      const stage = document.getElementById('stage');
+      const $n = (id) => document.getElementById(id);
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let scale = 1, gen = 0, index = 0, paused = reduced, finished = false;
+
+      function size() {
+        scale = fit.clientWidth / 800;
+        stage.style.transform = 'scale(' + scale + ')';
+        fit.style.height = (430 * scale) + 'px';
+      }
+      window.addEventListener('resize', size);
+
+      const at = (x, y, w, h) => 'left:' + x + 'px;top:' + y + 'px' + (w ? ';width:' + w + 'px' : '') + (h ? ';height:' + h + 'px' : '');
+      const box = (x, y, w, h, html, cls, id) => '<div class="box ' + (cls || '') + '"' + (id ? ' data-id="' + id + '"' : '') + ' style="' + at(x, y, w, h) + '">' + (html || '') + '</div>';
+      const nbox = (x, y, w, html, id, cls) => '<div class="nbox ' + (cls || '') + '" data-id="' + id + '" style="' + at(x, y, w) + '">' + html + '</div>';
+      const lines = (x, y, n) => Array.from({ length: n }, (_, i) => '<span class="bar" style="' + at(x, y + i * 30, i % 2 ? 250 : 360) + '"></span>').join('');
+      const head = (t) => '<div class="nh"><span>' + t + '</span><em>x</em></div>';
+      const sw = (label, id) => '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="sub">' + label + '</span><i class="sw" data-id="' + id + '"></i></div>';
+      const slider = (label, id) => '<div class="sub" data-id="' + id + 'l" style="margin-top:8px">' + label + '</div><div class="rng"><i data-id="' + id + '"></i></div>';
+
+      // Each entry: group, name, caption, scene markup, script, and whether it has a hub switch card
+      const F = [];
+      const add = (group, name, note, scene, run) => F.push({ group, name, note, scene, run });
+
+      add('Scripts', 'AutoClicker', 'Hover a button and press your key. Clicks land wherever the mouse is.',
+        '<div class="btn" data-id="btn" style="' + at(340, 230, 120, 80) + '">Click me<b data-id="n">0</b></div>' +
+        nbox(520, 40, 250, '<div class="nh"><span>AutoClicker</span><span data-id="st" style="color:#e53e3e;font-size:11px">OFF</span></div><div class="sub">Interval (ms)</div><div class="fld">100</div>', 'panel', 'off'),
+        async (a) => {
+          a.show('panel'); await a.wait(400);
+          a.zoom(true); await a.wait(1000);
+          await a.move(a.pt('btn', .5, .8));
+          const click = async (on) => { await a.key('`'); a.text('st', on ? 'ON (Left)' : 'OFF'); a.q('st').style.color = on ? '#48bb78' : '#e53e3e'; };
+          await click(true);
+          for (let i = 1; i <= 26; i++) { a.text('n', i); a.pulse('btn'); await a.wait(120); }
+          await click(false);
+          a.zoom(false); await a.wait(900);
+          await a.drag('panel', [[-240, -10], [-60, 190], [0, 0]]);
+        });
+
+      add('Scripts', 'Macros', 'Record your clicks and typing, then play them back.',
+        '<div class="btn" data-id="b1" style="' + at(430, 80, 130, 56) + '">Add item</div>' + box(430, 170, 250, 44, '', '', 'field') +
+        '<div class="mcur" data-id="mc" hidden></div>' +
+        nbox(20, 110, 265, '<div class="nh"><span>Macros</span></div><div class="kb" data-id="rec">Record macro</div><div data-id="row" class="kb off">Play: Macro 1</div>', 'mac', 'off') +
+        nbox(650, 14, 130, '<b style="color:#e53e3e">REC</b> <span data-id="end" style="float:right;font-weight:800">End</span>', 'bar', 'off'),
+        async (a) => {
+          a.show('mac');
+          await a.tap('rec'); a.show('bar');
+          await a.tap('b1'); a.pulse('b1');
+          await a.tap('field'); await a.type('field', 'hello', 90);
+          await a.tap('end'); a.show('bar', false); a.show('row'); await a.wait(500);
+          a.text('field', '');
+          await a.tap('row'); a.q('row').classList.add('on'); a.toast('Running "Macro 1".');
+          // the real script replays with its own orange dot, so your mouse stays put
+          await a.replay('mc', 'row', ['b1', 'field']);
+          await a.type('field', 'hello', 90);
+          await a.wait(400); a.q('mc').hidden = true;
+          a.q('row').classList.remove('on');
+        });
+
+      add('Scripts', 'Stats Overlay', 'Live FPS and Google ping in a box you can drag.',
+        lines(60, 150, 7) + nbox(560, 30, 200, '<b data-id="s" style="font:700 13px monospace">FPS: -- | Ping: -- ms</b>', 'ovl', 'off'),
+        async (a) => {
+          a.show('ovl');
+          for (let i = 0; i < 6; i++) { a.text('s', 'FPS: ' + [60, 59, 60, 58, 60, 60][i] + ' | Ping: ' + [24, 31, 22, 27, 25, 23][i] + ' ms'); await a.wait(350); }
+          await a.drag('ovl', [[-450, 60], [-200, 300], [0, 0]]);
+        });
+
+      add('Scripts', 'Groq Chatbot', 'AI chat on any page. Read Page lets it see the text.',
+        lines(30, 130, 8) + nbox(470, 24, 300, head('Groq Chatbot') + sw('Read Page', 'rp') + sw('Read at Spot (on screen only)', 'spot') +
+          '<div style="height:190px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:10px 0"><div data-id="me" hidden class="kb on" style="align-self:flex-end"></div><div data-id="bot" hidden class="fld" style="align-self:flex-start"></div></div><div class="fld" data-id="in">Ask AI...</div>', 'chat', 'off'),
+        async (a) => {
+          a.show('chat'); await a.tap('rp'); a.on('rp');
+          await a.tap('in'); await a.type('in', 'Summarize this page', 50); await a.wait(200);
+          a.q('me').hidden = false; a.text('me', 'Summarize this page'); a.text('in', 'Ask AI...');
+          a.q('bot').hidden = false; a.text('bot', 'Thinking...'); await a.wait(700);
+          await a.type('bot', 'Here are the main points of the page...', 28);
+        });
+
+      add('Scripts', 'Auto Scroller', 'Scrolls the page for you. The slider sets the speed.',
+        '<div class="a" data-id="roll" style="left:0;top:0;width:800px;transition:translate 3s linear">' + lines(360, 40, 28) + '</div>',
+        async (a) => {
+          const roll = a.q('roll');
+          roll.style.translate = '0 -130px'; await a.wait(1800);
+          await a.restore(); await a.slide('r', 80); await a.wait(400); await a.minimize();
+          roll.style.transition = 'translate 2.5s linear'; roll.style.translate = '0 -430px'; await a.wait(2500);
+        });
+
+      add('Scripts', 'Clock', 'A live clock you can put anywhere.',
+        lines(60, 150, 7) + nbox(30, 100, 150, '<b data-id="t" style="font:700 16px monospace"></b>', 'clk', 'off'),
+        async (a) => {
+          const tick = () => a.text('t', new Date().toLocaleTimeString());
+          tick(); a.show('clk');
+          await a.wait(900); tick(); await a.wait(900); tick();
+          await a.drag('clk', [[560, -60], [330, 230], [560, 20]]); tick();
+        });
+
+      add('Scripts', 'Scratchpad', 'A notepad that stays saved on that site.',
+        lines(360, 60, 9) + nbox(30, 120, 270, '<div class="nh"><span>Scratchpad</span></div><div class="fld" data-id="t" style="height:130px"></div>', 'note', 'off'),
+        async (a) => {
+          a.show('note'); await a.tap('t'); await a.type('t', 'Homework: page 42. Quiz on Friday.', 55);
+          await a.drag('note', [[240, -20], [430, 60]]);
+        });
+
+      add('Scripts', 'Crosshair', 'Pick the color, style and size in its settings.',
+        lines(60, 100, 9) + '<div class="a" data-id="x" style="' + at(388, 203, 24, 24) + '"></div>' +
+        nbox(540, 40, 230, head('Crosshair Settings') + '<div class="sub">Style</div><div class="fld" data-id="st">Cross</div>' + '<div class="kb" data-id="col">Change color</div>' + slider('Size', 'sz'), 'pop', 'off'),
+        async (a) => {
+          const x = a.q('x');
+          const cross = (c) => { x.style.borderRadius = '0'; x.style.border = '0'; x.style.background = 'linear-gradient(' + c + ',' + c + ') center/2px 100% no-repeat,linear-gradient(' + c + ',' + c + ') center/100% 2px no-repeat'; };
+          cross('#48bb78'); a.show('pop'); await a.wait(600);
+          await a.tap('st'); a.text('st', 'Circle'); x.style.background = 'none'; x.style.border = '2px solid #48bb78'; x.style.borderRadius = '50%'; await a.wait(500);
+          await a.tap('col'); x.style.borderColor = '#e53e3e'; await a.wait(400);
+          await a.tap('st'); a.text('st', 'Cross'); cross('#e53e3e');
+          x.style.transition = 'scale .9s'; x.style.scale = '2.4'; await a.slide('sz', 75);
+        });
+
+      add('Scripts', 'Fake Typer', 'Types like a person, mistakes and backspaces included.',
+        box(360, 90, 400, 200, '', '', 'doc') +
+        nbox(30, 110, 270, head('Fake Typer Settings') + '<div class="sub">Text to type</div><div class="fld">The quick brown fox jumps.</div>' + slider('Mistakes: 6%', 'm') + '<div class="kb" data-id="run">Run</div>', 'pop', 'off'),
+        async (a) => {
+          a.show('pop'); await a.tap('run'); a.text('run', 'Stop'); a.toast('Click any typing space to start...');
+          await a.tap('doc');
+          await a.type('doc', 'The quick brpwn', 90); await a.wait(350);
+          for (const t of ['The quick brpw', 'The quick brp', 'The quick br']) { a.text('doc', t); await a.wait(120); }
+          await a.type('doc', 'The quick brown fox jumps.', 90, 12);
+          a.text('run', 'Run'); await a.toast('Fake Typer done.');
+        });
+
+      add('Scripts', 'Custom Cursor', 'Swap your mouse pointer for a ring, dot, cross or arrow.',
+        lines(60, 120, 8) + nbox(540, 60, 230, head('Cursor Settings') + '<div class="sub">Style</div><div class="fld" data-id="st">Ring + Dot</div><div class="kb" data-id="col">Change color</div>', 'pop', 'off'),
+        async (a) => {
+          a.cursor('ring'); a.show('pop');
+          await a.move([200, 200]); await a.move([420, 330]); await a.move([300, 140]);
+          await a.tap('col'); a.ringColor('#e53e3e');
+          await a.move([180, 300]); await a.move([450, 180]);
+          await a.tap('st'); a.text('st', 'Arrow'); a.cursor('arrow'); await a.move([250, 260]);
+        });
+
+      add('Scripts', 'Timer', 'A countdown that beeps when it is done.',
+        lines(60, 150, 7) + nbox(520, 70, 230, head('Timer') + '<div data-id="t" style="font:800 30px monospace;text-align:center">00:00:05</div><div class="kb" data-id="go">Start</div>', 'tm', 'off'),
+        async (a) => {
+          a.show('tm'); await a.tap('go'); a.text('go', 'Pause');
+          for (let i = 4; i >= 0; i--) { await a.wait(600); a.text('t', '00:00:0' + i); }
+          a.text('go', 'Stop beeping'); a.q('go').classList.add('on'); a.pulse('tm');
+          await a.toast('Timer finished!');
+        });
+
+      add('Scripts', 'Screen Time', 'Tracks how long you have spent on a site.',
+        lines(60, 150, 7) + nbox(560, 90, 200, '<div data-id="a" style="font-weight:700"></div><div style="font-weight:700">Last 7 days: 3h 12m 5s</div><div style="font-weight:700">Total: 9h 40m 51s</div>', 'sc', 'off'),
+        async (a) => {
+          a.text('a', 'Today: 24m 7s'); a.show('sc');
+          for (let s = 8; s < 14; s++) { await a.wait(500); a.text('a', 'Today: 24m ' + s + 's'); }
+          await a.drag('sc', [[-460, 0], [-250, 180]]);
+        });
+
+      add('Page', 'Edit Page', 'Click any text on the site and change it.',
+        box(360, 90, 400, 90, '<div class="sub">Grade</div><b data-id="g" style="font-size:30px">C-</b>') + lines(360, 220, 5),
+        async (a) => {
+          await a.tap('g'); a.q('g').className = 'sel'; await a.wait(500);
+          a.q('g').className = ''; a.text('g', ''); await a.type('g', 'A+', 300);
+        });
+
+      const site = (extra) => box(350, 40, 420, 90, '<b style="font-size:20px">Daily News</b><br>Local robot learns to fold towels', '', 'hdr') + box(350, 150, 420, 200, extra || lines(16, 24, 5).replace(/360|250/g, '300'), '', 'body');
+
+      add('Page', 'Smart Dark Mode', 'Darkens backgrounds and lightens text.', site(),
+        async (a) => { await a.wait(500); a.page('dark'); });
+
+      add('Page', 'Reverse Contrast', 'Inverts the colors of the whole page.', site(),
+        async (a) => { await a.wait(500); a.page('inv'); });
+
+      add('Page', 'Ad Blocker', 'Hides ads and blocks ad requests.',
+        lines(360, 150, 4) +
+        box(360, 40, 400, 80, '<b style="color:#c2410c">AD</b> Buy more stuff today', '', 'ad1') + box(360, 290, 190, 90, '<b style="color:#c2410c">AD</b> Win a prize', '', 'ad2') + box(570, 290, 190, 90, '<b style="color:#c2410c">AD</b> One weird trick', '', 'ad3'),
+        async (a) => {
+          await a.wait(500);
+          for (const id of ['ad1', 'ad2', 'ad3']) { a.show(id, false); await a.wait(350); }
+          await a.toast('ON | Ads Removed/Blocked: 3');
+        });
+
+      add('Page', 'Block Popups', 'Stops pages from opening new windows.',
+        '<div class="btn" data-id="b" style="' + at(460, 120, 170, 56) + '">Open offer</div>' + box(380, 210, 330, 140, '<b>YOU WON!</b><br>A popup window nobody asked for', 'off', 'pop'),
+        async (a) => {
+          // switch off first to show the difference
+          await a.tap('b'); a.show('pop'); await a.wait(900); a.show('pop', false);
+          await a.flip(); await a.tap('b'); await a.toast('Blocked a popup');
+        });
+
+      add('Page', 'Unlock Copy & Right-Click', 'Gets selecting and right-click back on sites that block them.',
+        box(360, 90, 400, 90, '<span data-id="t">This site does not want you copying this sentence.</span>') + nbox(520, 190, 150, '<div>Copy</div><div>Paste</div><div>Inspect</div>', 'menu', 'off'),
+        async (a) => {
+          await a.tap('t'); await a.toast('Blocked by the site');
+          await a.flip(); await a.move(a.pt('t', 0, .5)); await a.move(a.pt('t', 1, .5)); a.q('t').className = 'sel';
+          await a.wait(300); a.show('menu');
+        });
+
+      add('Page', 'Show Passwords', 'Shows what is typed in password boxes.',
+        box(380, 110, 340, 130, '<div class="sub">Password</div><div data-id="p" style="font:20px monospace;margin-top:14px">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div>'),
+        async (a) => { await a.wait(600); a.text('p', 'sunflower42'); });
+
+      add('Page', 'Remove Elements', 'Click anything to delete it, and undo if you want it back.',
+        lines(360, 200, 5) + box(360, 50, 400, 100, '<b>Huge annoying banner</b><br>Subscribe to our newsletter!', '', 'ban') +
+        '<div class="rmbox" data-id="rm" hidden style="' + at(360, 50, 400, 100) + '"></div>',
+        async (a) => {
+          await a.move(a.pt('ban')); a.q('rm').hidden = false; await a.wait(600);
+          await a.tap('ban'); a.q('rm').hidden = true; a.show('ban', false); await a.toast('Removed.');
+          await a.restore(); await a.tap('undo'); await a.minimize(); a.show('ban'); await a.toast('Restored.');
+        });
+
+      add('Page', 'Highlight Links', 'Outlines every link on the page.',
+        box(360, 60, 400, 260, '<p style="margin-top:6px">Read the <a>full story</a> or visit the <a>archive</a>.</p><p style="margin-top:40px">Check the <a>schedule</a> before class.</p><p style="margin-top:40px"><a>Contact us</a> or <a>sign up</a>.</p>', '', 'doc'),
+        async (a) => { await a.wait(500); a.q('doc').classList.add('hl'); });
+
+      add('Page', 'Page Zoom', 'Zoom the page content with a slider.',
+        '<div class="a" data-id="z" style="left:360px;top:60px;width:300px;transform-origin:0 0;transition:scale 1s">' + box(0, 0, 300, 90, '<b>Tiny text problem?</b><br>Make it bigger or smaller.') + lines(0, 110, 4).replace(/360|250/g, '290') + '</div>',
+        async (a) => {
+          for (const [knob, zoom, label] of [[75, '1.4', 'Zoom: 140%'], [5, '.7', 'Zoom: 70%']]) {
+            await a.restore(); await a.slide('r', knob); a.text('rl', label); await a.wait(400);
+            await a.minimize(); a.q('z').style.scale = zoom; await a.wait(1200);
+          }
+        });
+
+      add('Page', 'Custom CSS', 'Add your own CSS to any page.', site(),
+        async (a) => {
+          await a.restore(); await a.tap('t'); await a.type('t', 'body { font-family: monospace; color: purple; }', 45); await a.wait(400);
+          await a.minimize();
+          const p = a.q('hdr'); p.style.fontFamily = 'monospace'; p.style.color = '#7c3aed';
+        });
+
+      add('Settings', 'Dark Mode', 'The hub comes in dark or light.', lines(500, 90, 9).replace(/360|250/g, '260'),
+        async (a) => {
+          await a.toggle(false); a.q('hub').classList.add('light'); await a.wait(1400);
+          await a.minimize(); await a.restore();
+          await a.toggle(true); a.q('hub').classList.remove('light'); await a.wait(600); await a.minimize();
+        });
+
+      const fabs = (cls) => ['HUB', 'CLICK', 'PANEL', 'AI'].map((t, i) => nbox(710, 70 + i * 66, 50, t, 'f' + i, 'fab ' + cls)).join('');
+
+      add('Settings', 'Transparent Buttons', 'Floating buttons can be see-through or solid.', lines(360, 100, 9) + fabs('ghost'),
+        async (a) => {
+          const ghost = (on) => [0, 1, 2, 3].forEach((i) => a.q('f' + i).classList.toggle('ghost', on));
+          await a.wait(900); await a.flip(false); ghost(false); await a.wait(1400); await a.flip(true); ghost(true);
+        });
+
+      add('Settings', 'Show Floating Buttons', 'On-screen buttons on a computer, like on a phone.', lines(360, 100, 9) + fabs('off'),
+        async (a) => {
+          await a.wait(500);
+          await a.drag('f0', [[-330, 20], [-200, 250]]);
+        });
+
+      add('Settings', 'Fullscreen Key Lock', 'In fullscreen, your bound keys go to Nova (Chrome and Edge).', lines(360, 100, 9),
+        async (a) => { await a.toast('Fullscreen lock ON. Hold Esc 2s to exit.'); await a.key('Ctrl + W'); await a.wait(200); await a.toast('The tab stays open.'); });
+
+      add('Settings', 'Tab Close Protection', 'Asks before the tab closes after a bound key combo.',
+        lines(60, 150, 7) + box(250, 120, 300, 130, '<b style="font-size:15px">Leave site?</b><br>Changes you made may not be saved.<div style="margin-top:14px;text-align:right"><a>Leave</a> &nbsp; <b data-id="c">Cancel</b></div>', 'off', 'dlg'),
+        async (a) => { await a.key('Ctrl + W'); a.show('dlg'); await a.wait(600); await a.tap('c'); a.show('dlg', false); });
+
+      add('Settings', 'Hub Color', 'One color for the whole hub.', lines(500, 90, 9).replace(/360|250/g, '260'),
+        async (a) => {
+          for (const [i, c] of ['#48bb78', '#f6ad55', '#f56565'].entries()) { await a.tap('c' + i); stage.style.setProperty('--nv', c); await a.wait(500); }
+          await a.minimize(); await a.restore();
+        });
+
+      add('Settings', 'Hub Keybind', 'Show or hide the hub with one key.', lines(360, 100, 9),
+        async (a) => {
+          await a.minimize(); await a.key('1'); a.show('hub'); await a.wait(700);
+          await a.tap('k'); a.q('k').classList.add('on'); a.text('k', 'PRESS KEY / MOUSE'); await a.wait(600);
+          await a.key('H'); a.q('k').classList.remove('on'); a.text('k', 'H'); await a.wait(600);
+          await a.key('H'); a.show('hub', false); await a.wait(700); await a.key('H'); a.show('hub');
+        });
+
+      // The hub itself, listing that tab's cards and scrolled to the current feature
+      const NOTES = {
+        'AutoClicker': 'Toggle overlay dashboard panel', 'Macros': 'Record and replay mouse and keyboard', 'Stats Overlay': 'Draggable FPS and Google Ping',
+        'Groq Chatbot': 'AI Companion Overlay Panel', 'Auto Scroller': 'Scrolls the page down for you', 'Clock': 'Draggable live clock overlay',
+        'Scratchpad': 'Draggable notepad overlay', 'Crosshair': 'Screen-center crosshair', 'Fake Typer': 'Types text with human mistakes',
+        'Custom Cursor': 'Replace your mouse cursor', 'Timer': 'Countdown that beeps when done', 'Screen Time': 'Tracks time spent on this site',
+        'Edit Page': 'Click text on site to edit', 'Smart Dark Mode': 'Recolors elements with a background', 'Reverse Contrast': 'Invert page colors',
+        'Ad Blocker': 'Hides ads and blocks ad requests', 'Block Popups': 'Stops new windows and tabs', 'Unlock Copy & Right-Click': 'Re-enables selecting and copying',
+        'Show Passwords': 'Reveal password fields', 'Remove Elements': 'Tap anything to delete it', 'Highlight Links': 'Outline every link', 'Page Zoom': 'Zoom the page content',
+        'Custom CSS': 'Inject your own CSS', 'Dark Mode': 'Switch neumorphic theme', 'Transparent Buttons': 'See-through or solid', 'Show Floating Buttons': 'On-screen buttons on computer',
+        'Fullscreen Key Lock': 'Bound keys go to Nova', 'Tab Close Protection': '"Leave site?" prompt', 'Hub Color': 'Primary color', 'Hub Keybind': 'Show / hide the hub window'
+      };
+      const EXTRA = {
+        'Auto Scroller': '<div class="rng"><i data-id="r"></i></div>',
+        'Remove Elements': '<div class="kb" data-id="undo">Undo last remove</div>',
+        'Page Zoom': '<div class="sub" data-id="rl" style="margin-top:8px">Zoom: 100%</div><div class="rng"><i data-id="r" style="left:35%"></i></div>',
+        'Custom CSS': '<div class="fld" data-id="t" style="height:80px;font-family:monospace"></div>',
+        'Hub Color': '<div style="display:flex;gap:12px;margin-top:10px">' + ['#48bb78', '#f6ad55', '#f56565', '#9f7aea'].map((c, i) => '<span data-id="c' + i + '" style="width:38px;height:26px;border-radius:8px;background:' + c + '"></span>').join('') + '</div>',
+        'Hub Keybind': '<div class="kb" data-id="k">1</div>'
+      };
+      function hubHtml(f) {
+        const list = F.filter((x) => x.group === f.group);
+        const i = list.indexOf(f);
+        const start = EXTRA[f.name] ? i : Math.max(0, Math.min(i - 1, list.length - 4));
+        const cards = list.slice(start, start + 5).map((x) => {
+          const toggle = x.name === 'Hub Color' || x.name === 'Hub Keybind' ? '' : '<i class="sw' + (x.name === 'Dark Mode' || (x.name === 'Transparent Buttons' && f.name !== 'Show Floating Buttons') || (x.name === 'Show Floating Buttons' && f.name === 'Transparent Buttons') ? ' on' : '') + '"' + (x === f ? ' data-id="main"' : '') + '></i>';
+          return '<div class="hc"><div class="top"><div><b>' + x.name + '</b><span class="sub">' + NOTES[x.name] + '</span></div>' + toggle + '</div>' + (x === f ? EXTRA[x.name] || '' : '') + '</div>';
+        }).join('');
+        const tabs = ['Scripts', 'Page', 'Settings'].map((t) => '<span' + (t === f.group ? ' class="on"' : '') + '>' + t + '</span>').join('');
+        return '<div class="nbox hub" data-id="hub"><div class="nh"><span>NovaScriptin</span><em class="hmin" data-id="min">-</em></div><div class="hmain"><div class="htabs">' + tabs + '</div><div class="hlist">' + cards + '</div></div></div>';
+      }
+
+      const stop = {};
+      function api(mine) {
+        const check = () => { if (mine !== gen) throw stop; };
+        const q = (id) => stage.querySelector('[data-id="' + id + '"]');
+        const ptr = stage.querySelector('.ptr'), ring = stage.querySelector('.ring'), cam = stage.querySelector('.cam');
+        let pos = [660, 390], shape = 'arrow';
+        const place = () => {
+          ptr.style.translate = ring.style.translate = pos[0] + 'px ' + pos[1] + 'px';
+        };
+        place();
+        // runs fn(0..1) every frame, so the pointer and whatever it drags never drift apart
+        const tween = (ms, fn) => new Promise((done, fail) => {
+          if (reduced) { fn(1); done(); return; }
+          const t0 = performance.now();
+          (function frame(now) {
+            if (mine !== gen) { fail(stop); return; }
+            const p = Math.min(1, Math.max(0, (now - t0) / ms));
+            fn(p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+            if (p < 1) requestAnimationFrame(frame); else done();
+          })(t0);
+        });
+        const a = {
+          q,
+          async wait(ms) { if (!reduced) await new Promise((r) => setTimeout(r, ms)); check(); },
+          text(id, t) { q(id).textContent = t; },
+          show(id, on = true) { q(id).classList.toggle('off', !on); },
+          on(id, v = true) { q(id).classList.toggle('on', v); },
+          pulse(id) { const e = q(id); e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); },
+          page(c) { stage.querySelector('.page').classList.add(c); },
+          zoom(v) { cam.classList.toggle('zoom', v); },
+          // centre of an element (or a point inside it) in stage units
+          pt(id, fx = .5, fy = .5) {
+            const r = q(id).getBoundingClientRect(), s = cam.getBoundingClientRect(), k = s.width / 800;
+            return [(r.left - s.left + r.width * fx) / k, (r.top - s.top + r.height * fy) / k];
+          },
+          async move(to, ms = 650) {
+            const from = pos.slice();
+            await tween(ms, (p) => { pos = [from[0] + (to[0] - from[0]) * p, from[1] + (to[1] - from[1]) * p]; place(); });
+          },
+          async press() { ptr.classList.add('tap'); await a.wait(130); ptr.classList.remove('tap'); },
+          async tap(id) { await a.move(a.pt(id)); await a.press(); },
+          // grab a window by its top edge and carry it through a list of [dx, dy] stops
+          async drag(id, path) {
+            const el = q(id), bar = el.querySelector('.nh');
+            if (bar) bar.dataset.id = id + '-bar';
+            const grab = bar ? a.pt(id + '-bar', .5, .4) : a.pt(id, .5, .5);
+            await a.move(grab);
+            el.classList.add('lift'); ptr.classList.add('tap');
+            const grabbed = pos.slice();
+            let last = [0, 0];
+            for (const [dx, dy] of path) {
+              const from = last;
+              await tween(900, (p) => {
+                const x = from[0] + (dx - from[0]) * p, y = from[1] + (dy - from[1]) * p;
+                el.style.translate = x + 'px ' + y + 'px';
+                pos = [grabbed[0] + x, grabbed[1] + y];
+                place();
+              });
+              last = [dx, dy];
+              await a.wait(120);
+            }
+            el.classList.remove('lift'); ptr.classList.remove('tap');
+          },
+          async replay(id, start, stops) {
+            const dot = q(id);
+            let at = a.pt(start);
+            const put = (p) => { dot.style.translate = p[0] + 'px ' + p[1] + 'px'; };
+            put(at); dot.hidden = false;
+            for (const stopId of stops) {
+              const from = at, to = a.pt(stopId);
+              await tween(800, (p) => put([from[0] + (to[0] - from[0]) * p, from[1] + (to[1] - from[1]) * p]));
+              at = to;
+              dot.classList.add('tap'); a.pulse(stopId); await a.wait(200); dot.classList.remove('tap');
+            }
+          },
+          async slide(id, to) {
+            const knob = q(id), from = parseFloat(knob.style.left) || 20;
+            await a.move(a.pt(id));
+            ptr.classList.add('tap');
+            const start = pos.slice(), width = knob.parentElement.offsetWidth;
+            await tween(900, (p) => {
+              const v = from + (to - from) * p;
+              knob.style.left = v + '%';
+              pos = [start[0] + width * (v - from) / 100, start[1]];
+              place();
+            });
+            ptr.classList.remove('tap');
+          },
+          async type(id, t, speed, from = 1) { for (let i = from; i <= t.length; i++) { a.text(id, t.slice(0, i)); await a.wait(speed); } },
+          async key(label) { const k = q('key'); k.textContent = label; a.show('key'); await a.wait(600); a.show('key', false); },
+          async toast(t) { a.text('toast', t); a.show('toast'); await a.wait(1100); a.show('toast', false); },
+          cursor(kind) { shape = kind; ptr.style.display = kind === 'arrow' ? '' : 'none'; ring.hidden = kind !== 'ring'; if (kind === 'arrow') ptr.style.fill = '#e53e3e'; },
+          ringColor(c) { ring.style.borderColor = c; },
+          async minimize() {
+            if (q('hub').classList.contains('off')) return;
+            await a.tap('min'); a.show('hub', false); await a.wait(350);
+          },
+          async restore() {
+            if (!q('hub').classList.contains('off')) return;
+            await a.key('1'); a.show('hub'); await a.wait(350);
+          },
+          async toggle(v) { await a.tap('main'); a.on('main', v); await a.wait(300); },
+          async flip(v = true) { await a.restore(); await a.toggle(v); await a.minimize(); }
+        };
+        return a;
+      }
+
+      async function play(i) {
+        const mine = ++gen;
+        index = (i + F.length) % F.length;
+        const f = F[index];
+        finished = false;
+        stage.style.setProperty('--nv', '#9f7aea');
+        stage.innerHTML = '<div class="cam"><div class="page">' + f.scene.replace(/class="nbox[\s\S]*$/, (m) => m) + '</div>' + hubHtml(f) +
+          '<div class="nbox toast off" data-id="toast"></div><div class="a key off" data-id="key"></div>' +
+          '<div class="ring" hidden></div><svg class="ptr" viewBox="0 0 24 24"><path d="M4 3l7 18 2.5-7.5L21 11z"/></svg></div>';
+        // Nova's own windows sit above the page so page effects (invert etc.) leave them alone
+        const cam = stage.querySelector('.cam');
+        stage.querySelectorAll('.page .nbox').forEach((n) => cam.insertBefore(n, cam.querySelector('[data-id="hub"]')));
+        $n('demoName').textContent = f.name;
+        $n('demoNote').textContent = f.note;
+        $n('demoCount').textContent = 'feature ' + (index + 1) + ' of ' + F.length;
+        const a = api(mine);
+        try {
+          await a.wait(500);
+          // these slides show the page before the switch is on, or work on the hub itself
+          if (['Block Popups', 'Unlock Copy & Right-Click'].includes(f.name)) await a.minimize();
+          else if (f.name !== 'Dark Mode' && f.name !== 'Transparent Buttons' && f.name !== 'Hub Color' && f.name !== 'Hub Keybind') {
+            await a.toggle(true);
+            if (f.name === 'Show Floating Buttons') { for (let i = 0; i < 4; i++) { a.show('f' + i); await a.wait(200); } await a.wait(500); }
+            const panel = ['panel', 'mac', 'ovl', 'chat', 'sp', 'clk', 'note', 'pop', 'tm', 'sc'].find((id) => stage.querySelector('.nbox[data-id="' + id + '"]'));
+            if (panel) { a.show(panel); await a.wait(400); }
+            await a.minimize();
+          }
+          if (f.name === 'Transparent Buttons') await a.minimize();
+          await f.run(a);
+          finished = true;
+          await a.wait(1600);
+          if (!paused) play(index + 1);
+        } catch (e) {
+          if (e !== stop) console.error(e);
+        }
+      }
+
+      function setPaused(v) {
+        paused = v;
+        $n('demoPause').textContent = v ? 'Play' : 'Pause';
+        if (!v && finished) play(index + 1);
+      }
+      $n('demoPrev').addEventListener('click', () => play(index - 1));
+      $n('demoNext').addEventListener('click', () => play(index + 1));
+      $n('demoPause').addEventListener('click', () => setPaused(!paused));
+      setPaused(paused);
+      size();
+      play(0);
+    })();
   </script>
 </body>
 </html>
