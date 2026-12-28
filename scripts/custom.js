@@ -45,6 +45,19 @@
     return n;
   };
 
+  var gearIcon = function () {
+    var ns = 'http://www.w3.org/2000/svg';
+    var make = function (tag, attrs) {
+      var n = document.createElementNS(ns, tag);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      return n;
+    };
+    var s = make('svg', { viewBox: '0 0 24 24', width: '1em', height: '1em', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', style: 'display:block' });
+    s.appendChild(make('circle', { cx: '12', cy: '12', r: '3' }));
+    s.appendChild(make('path', { d: 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z' }));
+    return s;
+  };
+
   var card = function (h, d, id, did, extraElements) {
     var controlGroup = [el('input', { type: 'checkbox', id: id }), el('span', { c: 'nova-sl' })];
     var topChildren = [
@@ -208,6 +221,7 @@
   })();
   st.fb = savedSet.fb === true;
   st.tp = savedSet.tp === true;
+  st.recDelay = Math.min(10, Math.max(0, Math.round(+savedSet.recDelay || 0)));
   var saveT = 0;
   var saveNow = function () {
     clearTimeout(saveT);
@@ -217,6 +231,7 @@
         acSlots: st.acSlots.map(function (s) { return { key: s.key, btn: s.btn }; }),
         fb: !!st.fb,
         tp: !!st.tp,
+        recDelay: st.recDelay,
         dark: !!$('tg-dark').checked,
         tb: !!$('tg-tb').checked,
         xs: pickKeys(xs, XS_K),
@@ -4570,7 +4585,7 @@ $('tg-fdark').onchange = function (e) {
         t: (run ? '\u25A0 ' : '\u25B6 ') + m.name + (m.loop ? ' \u21BB' : '') + ((m.speed || 1) !== 1 ? ' \u00D7' + m.speed : '') + '  ' + (m.dur / 1000 / (m.speed || 1)).toFixed(1) + 's'
       });
       if (run) b.classList.add('recording');
-      var g = el('button', { c: 'nova-gear', t: '\u2699\uFE0E', title: 'Macro settings' });
+      var g = el('button', { c: 'nova-gear', title: 'Macro settings' }, [gearIcon()]);
       b.onclick = function () { macToggle(m); };
       g.onclick = function (e) {
         e.stopPropagation();
@@ -4787,11 +4802,37 @@ $('tg-fdark').onchange = function (e) {
     showToast('Saved "' + m.name + '". Tap it to run, or use its gear for keybind / loop / delete.');
   };
 
-  macRecBtn.onclick = macRecStart;
+  var cd = { iv: 0, left: 0 };
+  var cdStop = function () {
+    clearInterval(cd.iv);
+    cd.iv = 0;
+    macRecBtn.textContent = '\u25CF Record macro';
+  };
+  var cdShow = function () {
+    macRecBtn.textContent = 'Starting in ' + cd.left + 's (tap to cancel)';
+    showToast('Recording in ' + cd.left + '...');
+  };
+  macRecBtn.onclick = function () {
+    if (cd.iv) {
+      cdStop();
+      showToast('Countdown cancelled.');
+      return;
+    }
+    if (!st.recDelay) { macRecStart(); return; }
+    cd.left = st.recDelay;
+    cdShow();
+    cd.iv = setInterval(function () {
+      cd.left--;
+      if (cd.left > 0) { cdShow(); return; }
+      cdStop();
+      macRecStart();
+    }, 1000);
+  };
   recEnd.onclick = function () { macRecEnd(1); };
   tgMac.onchange = function () {
     macOvl.style.display = tgMac.checked ? 'block' : 'none';
     if (!tgMac.checked) {
+      cdStop();
       macStopAll();
       if (mc.rec) macRecEnd(0);
     }
@@ -4807,21 +4848,16 @@ $('tg-fdark').onchange = function (e) {
   };
   KEYS.push(recKeyItem);
   setupKeybindButton(recKeyItem);
+  recPop = mkPop('Recording Settings');
+  recPop.body.appendChild(pSlider('Start countdown', 0, 10, st.recDelay, 's', function (v) { st.recDelay = v; }));
   if (!isTouch) {
-    recPop = mkPop('Recording Settings');
     recPop.body.appendChild(el('p', { c: 'nova-hint', t: 'Click the button, then press a key or a mouse button (middle, right, back, forward). Click it again to disable.' }));
     recPop.body.appendChild(el('div', { c: 'nova-col' }, [el('label', { t: 'Keybind to end recording' }), recKeyItem.btn]));
-    var recGear = el('button', { c: 'nova-gear', t: '\u2699\uFE0E', title: 'Recording settings' });
-    recGear.onclick = function (e) {
-      e.stopPropagation();
-      var r = recGear.getBoundingClientRect();
-      openPop(recPop, { clientX: r.right, clientY: r.top });
-    };
-    macHdr.appendChild(recGear);
   }
   macros.forEach(macAddKey);
   macRender();
   feat._mac = function () {
+    cdStop();
     macStopAll();
     if (mc.rec) macRecEnd(0);
   };
@@ -4882,7 +4918,7 @@ $('tg-fdark').onchange = function (e) {
   // Gear button on a card = same as right-clicking its switch
   var addGear = function (id, open) {
     var top = $(id).closest('.nova-card').querySelector('.nova-ctop');
-    var g = el('button', { c: 'nova-gear', t: '\u2699\uFE0E', title: 'Settings' });
+    var g = el('button', { c: 'nova-gear', title: 'Settings' }, [gearIcon()]);
     g.onclick = function (e) {
       e.stopPropagation();
       var r = g.getBoundingClientRect();
@@ -4891,6 +4927,8 @@ $('tg-fdark').onchange = function (e) {
     top.insertBefore(g, top.lastElementChild);
   };
   addGear('tg-xh', function (pt) { openPop(xsPop, pt); });
+  addGear('tg-mac', function (pt) { openPop(recPop, pt); });
+  $('tg-mac').parentNode.oncontextmenu = function (e) { e.preventDefault(); openPop(recPop, e); };
   addGear('tg-cur', function (pt) {
     if (isTouch) showToast('Custom Cursor only works on computer.');
     else openPop(curPop, pt);
