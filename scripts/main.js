@@ -1539,7 +1539,7 @@
 
   var fetchGroqToken = function () {
     appendAiMsg('Fetching token from NovaGG...', 'system');
-    fetch('https://starlightgg.github.io/NovaGG.github.io/txt/token.txt', { cache: 'no-store' })
+    fetch('NovaGGX.github.io/txt/token.txt', { cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.text();
